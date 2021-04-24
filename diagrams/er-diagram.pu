@@ -1,0 +1,53 @@
+@startuml ER図
+hide circle
+skinparam linetype ortho
+
+entity "測定値ソースマスタ" as river_measure_sources {
+* id
+--
+  name
+  type
+  uri
+}
+
+entity "測定値マスタ" as river_measure_values {
+* id
+--
+  measure_source_id
+  value_type
+  name
+  unit
+  link_uri
+}
+
+entity "ビューマスタ" as river_views {
+* id
+--
+  name
+  keyword
+}
+
+entity "ビュー・測定値マスタ" as river_measure_values_views {
+* view_id
+* measure_value_id
+--
+  sort_order
+}
+
+entity "測定値" as river_measured_data {
+* measure_source_id
+* measured_at
+* value_type
+--
+  value
+  flags
+  acquired_at
+}
+
+river_measure_sources ||-o{ river_measure_values
+river_views }o..o{ river_measure_values
+(river_measure_values,river_views) . river_measure_values_views
+river_measure_sources ||--o{ river_measured_data
+river_measure_values |o--o{ river_measured_data
+
+@enduml
