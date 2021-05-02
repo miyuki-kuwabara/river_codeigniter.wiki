@@ -1,0 +1,148 @@
+@startuml sequence
+hide footbox
+control Cron
+
+box "水位集計システム" #LightCyan
+participant "測定値収集バッチ" as update
+database "データベース" as db
+participant "測定値表示" as view
+end box
+
+actor "閲覧者" as user
+Cron ->> update : 10分ごと
+activate update
+update -> db : 測定値データ登録
+deactivate update
+...
+user -> view : 閲覧
+activate view
+view -> db : 測定値データ参照
+activate db
+return
+return : 水位集計ページ
+...
+Cron ->> update : 10分ごと
+activate update
+update -> db : 測定値データ登録
+deactivate update
+
+@enduml
+@startuml dataflow
+digraph DataFlow {
+    graph[
+        fontname = "Meiryo",
+        layout = dot,
+        nodesep = 0.6,
+        ranksep = 1.1
+    ];
+    node[
+        fontname = "Meiryo",
+        shape = record,
+        style = filled,
+        fillcolor = LightYellow
+    ];
+    edge[
+        fontname = "Meiryo"
+    ];
+
+    
+    subgraph external {
+        site[
+            label = "水文水質データベース\n各自治体の河川情報\nなど外部サイト",
+            shape = box3d,
+            fillcolor = "GreenYellow"
+        ];
+        user[
+            label = "閲覧者",
+            shape = box
+        ];
+    }
+
+    subgraph cluster_river {
+        label = "水位集計";
+        labelloc = "t";
+        labeljust = "l";
+        fontsize = 18;
+        style = "filled";
+        fillcolor = "LightCyan";
+
+
+        store_sources[
+            label = "| 測定値ソースマスタ",
+            fillcolor = "MistyRose"
+        ];
+        
+        process_update[
+            label = "{update| 測定値収集\n\n}",
+            shape = Mrecord,
+            fillcolor = "Gold"
+        ];
+        
+        store_data[
+            label = "| 測定値テーブル",
+            fillcolor = "GreenYellow"
+        ];
+
+        store_views[
+            label = "| ビューマスタ",
+            fillcolor = "MistyRose"            
+        ];
+        store_values[
+            label = "| 測定値マスタ",
+            fillcolor = "MistyRose"            
+        ];
+        store_values_views[
+            label = "| 測定値・ビューマスタ",
+            fillcolor = "MistyRose"            
+        ];
+
+        process_list[
+            label = "{list| 測定値一覧表示\n\n}",
+            shape = Mrecord,
+            fillcolor = "Gold"
+        ];
+        process_view[
+            label = "{view| ソースごと測定値表示\n\n}",
+            shape = Mrecord,
+            fillcolor = "Gold"
+        ];
+
+
+        {rank = min; store_sources, process_update; }
+        {rank = same; store_data;}
+        {rank = same; store_views; store_values; store_values_views;}
+        {rank = max; process_view; process_list;}
+
+        store_sources -> process_update[
+            label = "種別, URL",
+        ];
+        store_sources -> process_view[
+            label = "種別"
+        ]
+        process_update -> store_data -> process_list, process_view [
+            label = "測定値",
+            weight = 3.0
+        ];
+        store_values -> process_list, process_view[
+            weight = 1.0
+        ];
+        store_values_views -> process_list[
+            weight = 1.0
+        ];
+        store_views -> process_list[
+            weight = 1.0
+        ];
+        
+    }
+
+
+    site -> process_update[
+        label = "測定値"
+    ];
+
+    process_view, process_list->user[
+        tailport = s,
+        headport = n
+    ];
+}
+@enduml

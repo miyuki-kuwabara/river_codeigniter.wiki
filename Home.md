@@ -1,15 +1,21 @@
 # 水位集計
-* 概要
-* 測定値ソース
-  * 国土交通省「水文水質データベース」
-    * 水位
-    * ダム諸量
-  * 和歌山河川雨量情報(携帯端末用)
-    * 水位情報
-    * ダム流入量・放流量
-  * 南郷洗堰放流量
-  * 奈良県河川情報システム
-  * 岐阜県川の防災情報
-  * 愛知県 川の防災情報水位
-  * 京都府 河川防災情報
-* [データベース](https://github.com/miyuki-kuwabara/river_codeigniter/wiki/%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%BC%E3%82%B9)
+## 概要
+本システムは、主にカヤッカーがお気に入りのフィールドの中から次の週末の行き先を選択する目的で、各フィールドの水量の目安となる水位やダム流量などの測定値を一覧にまとめて閲覧できるWebページを提供する。
+
+それぞれの測定値は、国土交通省や自治体の防災情報のWebページより提供されているものをHTTPで取得する。
+測定値を閲覧する際、この後の水量の変化を予測するために、ある程度過去から閲覧時点までの時系列に沿った履歴も重要な情報となる。このため本システムでは、最大24時間分の履歴データを常に収集・蓄積しておいて、閲覧者からの要求時に表示できるようにする。
+なお、測定値取得元のサイトへの負荷やデータベースの件数を考慮し、基本的には毎正時の測定値のみを収集対象とする。観測所や提供元によっては、正時以外の測定値も提供されているが、それらは取得しても破棄するものとする。(一部例外がある)
+
+測定値の収集は、Crontabにより定期的に起動されるバッチプログラムにて行うこととする。収集対象は毎正時の測定値のみであるが、測定値がWebサイトで公開されるまでに5~20分程度のタイムラグがある。また、提供元のWebサイトがダウンしているケースも考慮する必要があるため、バッチプログラムは10分おきに起動することとし、バッチプログラム内で、すでに取得すべき最新のデータを取得済みなら再度の取得は行わないよう判断することとする。
+
+### 概略シーケンス
+
+![sequence](https://www.plantuml.com/plantuml/png/lPBFIWCn4CRlUOfXFRVerSDIwDMNI7UZNQX9pMQhtheRklQWreC8hHU5eZs8I15i_OCF4zTkty8aNMeHUlMIXCdyvljcaaeeC1VHVWD2SX0HwX5K3tm2kuo96Zj27gE2imPKEQC8wGWutq_FNnzdy-iq7tLLygAIgPAfaZSEREm4UtLHFSOKDNNLm0kQc0fDJ1wonq7M7cQzSyqfUQ6aL39s08SGDNqi2D8Bhk6GWAFaYPBlAlbKicyFKvldrzOKpMz7i-6hpMa5v10HweEnZh0d60TdVZNEx-xpTcSX5nAEJ3TGSjr27BPXQpFhfYg-LF78S47BX0jhHLB9rHvqwb9uQNJMVvkVZf5F_fBbSXaPGSCQRvfUkFdLi9RjtVhwMI-PTLOOFGfEHCHfiHbezL7am78Jg_zVlQAA7hp-I3y0 "sequence")
+
+### データフロー
+
+![dataflow](https://www.plantuml.com/plantuml/png/jLPTJzDG6BxlhsXwFGWBYJ5f92GQlO4R4YyCC-Imdh7gMSzosW8Jbx1LFcxyI31Br6Wq6JhH40MDA19-pA5Z_0lFQTVjj6lBHEb5rxtlUvxtFS_xd8z9qmB4iaj8re052WWlIPg-G42vADzWXflC8Az8CdiyuwptoPy2DYm3bA1yJLQceKugMCdqd0XKi6qnbuQjljN06ZHXcPd7Hg_qpGGOztrpTZJhMU-gKX0_P4Ap2ChSGs0U4qsmMnN4xGKT8IZO-VyyHfWmtvI-KBJkGCJdBcI7sa9wzY3O-_LUfZtlKmUNBKWCWBhKUJxT4k1yakOXudZjBz_QZGtsxkplK6U3Ehzf_PWwBxoFdpd3VVQeix7JtZiyETgYjTtsthxxutNRMNFVViqPjBP3Qn_TPkFCQT7wTrflKcTJO4PaPnulZsjXbqY4Sej0QFXCABseBXtyiKr84kPmrjZhlF_GMLrBJXr5h4fXqlB8DXbjSqHVX4HWJkJfvEZnsQlrJcjJKSD-XFCyn8hQxp5Cxa22W_VIr1_mih9NrG6jABvOn04YIPvShbU0mG8aOJ0cSCx4Dib3Cu6ZXtBxuBEx-z9TRTBwaTzTwhpXx_gnajANQPtLDeDD6DkLtaUPO9RSdBFBR2qdYMt5zmgrk4-VC4vpHiwe9ZHlEhgi1fM3aPPUd4yGtsI6OCTPv-mu3UfyKYwWrqZIHHqk9VU4EblKsVRo_LKhn92ucNTp0sGF9OZBItxE_8KI3lyt5mFIH6n8aZ2vJoZdv62LxoZlMgVDNvSapg0gJb1ILTp7HD9RhxNdjDRg5NafvVLfM-5d8uifwOOQtc8oaTMkikqqEifavvKgB3mrFSIJYHgIZXeZf1YK4bXMGsIgeOQhrOHzKXwP66xJEctjkflR6Vdsp9H0yu3UOs1JMkk32imdRAGSha-Y2CudbmcbafEE-40m4PKiGNwQi8ZnqR7prd5wvjbutEpvk7vRe-WNmljteE1c80LtfZIDnD0RkfI9_6H2HOrCXEyo5j1H6HDUcDdlK142hMir0k2gD0aDZLsO_m00 "dataflow")
+
+
+## データベース
+* [データベース設計](https://github.com/miyuki-kuwabara/river_codeigniter/wiki/%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%BC%E3%82%B9)
